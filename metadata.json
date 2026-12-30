@@ -1,0 +1,6 @@
+{
+  "name": "Ludo & Ladders",
+  "description": "Play Ludo and Snakes & Ladders with smooth animations, offline smart bots, real-time online multiplayer, and custom board themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

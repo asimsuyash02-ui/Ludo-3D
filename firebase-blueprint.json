@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player preferences and lifetime match statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "darkMode": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "hapticsEnabled": { "type": "boolean" },
+        "ludoWins": { "type": "integer" },
+        "ludoPlayed": { "type": "integer" },
+        "snakesWins": { "type": "integer" },
+        "snakesPlayed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "darkMode", "soundEnabled", "hapticsEnabled", "ludoWins", "ludoPlayed", "snakesWins", "snakesPlayed", "createdAt", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Real-time Play With Friends room supporting optional bots and chat.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "gameType": { "type": "string", "enum": ["LUDO", "SNAKES_LADDERS"] },
+        "status": { "type": "string", "enum": ["WAITING", "PLAYING", "FINISHED"] },
+        "maxPlayers": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "playerNames": { "type": "array" },
+        "botCount": { "type": "integer" },
+        "botNames": { "type": "array" },
+        "currentTurnIndex": { "type": "integer" },
+        "diceValue": { "type": "integer" },
+        "rolled": { "type": "boolean" },
+        "consecutiveSixes": { "type": "integer" },
+        "ludoPositions": { "type": "array" },
+        "snakesPositions": { "type": "array" },
+        "winnerUid": { "type": "string" },
+        "lastActionText": { "type": "string" },
+        "turnVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "hostUid", "gameType", "status", "maxPlayers", "memberUids", "playerNames", "botCount", "botNames", "currentTurnIndex", "diceValue", "rolled", "consecutiveSixes", "ludoPositions", "snakesPositions", "winnerUid", "lastActionText", "turnVersion", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Room waiting-area and in-game chat message visible only to joined members.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "text", "memberUids", "createdAt"]
+    },
+    "FriendCodeEntry": {
+      "title": "FriendCodeEntry",
+      "description": "Public-to-signed-in lookup entry for adding friends by 6-char code and online presence.",
+      "type": "object",
+      "properties": {
+        "friendCode": { "type": "string" },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "online": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendCode", "userId", "displayName", "online", "updatedAt"]
+    },
+    "FriendRecord": {
+      "title": "FriendRecord",
+      "description": "Private saved friend record under a user's profile.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "friendCode": { "type": "string" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendUid", "displayName", "friendCode", "addedAt"]
+    },
+    "RoomInvite": {
+      "title": "RoomInvite",
+      "description": "Direct game room invite sent to an online friend.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "toUid": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "gameType": { "type": "string", "enum": ["LUDO", "SNAKES_LADDERS"] },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromName", "toUid", "roomCode", "gameType", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user preferences and lifetime game statistics."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendRecord" },
+      "description": "Private saved friends list for the authenticated user."
+    },
+    "/friendCodes/{code}": {
+      "schema": { "$ref": "#/entities/FriendCodeEntry" },
+      "description": "Friend code directory and lightweight online status (no PII)."
+    },
+    "/roomInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/RoomInvite" },
+      "description": "Direct game room invites scoped strictly to sender and recipient."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Shared real-time Play With Friends rooms keyed by 6-character code."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time waiting room and in-game chat messages scoped to room members."
+    }
+  }
+}

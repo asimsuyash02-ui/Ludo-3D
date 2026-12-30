@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Ludo &amp; Ladders</string>
+    <string name="tagline">Classic tabletop joy, solo or online</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="play_offline">Play Offline Now</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_online">Online</string>
+    <string name="nav_themes">Themes</string>
+    <string name="nav_stats">Profile</string>
+    <string name="ludo_title">Ludo</string>
+    <string name="ludo_subtitle">Race all 4 tokens home first</string>
+    <string name="snakes_title">Snakes &amp; Ladders</string>
+    <string name="snakes_subtitle">Climb ladders, dodge playful snakes</string>
+    <string name="create_room">Create Room</string>
+    <string name="join_room">Join Room</string>
+    <string name="room_code_hint">6-character room code</string>
+    <string name="roll_dice">Roll Dice</string>
+    <string name="rolling">Rolling…</string>
+    <string name="choose_token">Tap a glowing token to move</string>
+    <string name="back">Back</string>
+    <string name="settings">Settings</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

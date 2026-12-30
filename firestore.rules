@@ -1,0 +1,292 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+               'userId', 'displayName', 'darkMode', 'soundEnabled', 'hapticsEnabled',
+               'ludoWins', 'ludoPlayed', 'snakesWins', 'snakesPlayed', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'displayName', 'darkMode', 'soundEnabled', 'hapticsEnabled',
+               'ludoWins', 'ludoPlayed', 'snakesWins', 'snakesPlayed', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.darkMode is bool &&
+             data.soundEnabled is bool &&
+             data.hapticsEnabled is bool &&
+             data.ludoWins is int && data.ludoWins >= 0 && data.ludoWins <= 1000000 &&
+             data.ludoPlayed is int && data.ludoPlayed >= 0 && data.ludoPlayed <= 1000000 &&
+             data.snakesWins is int && data.snakesWins >= 0 && data.snakesWins <= 1000000 &&
+             data.snakesPlayed is int && data.snakesPlayed >= 0 && data.snakesPlayed <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+               'roomCode', 'hostUid', 'gameType', 'status', 'maxPlayers',
+               'memberUids', 'playerNames', 'botCount', 'botNames',
+               'currentTurnIndex', 'diceValue', 'rolled', 'consecutiveSixes',
+               'ludoPositions', 'snakesPositions', 'winnerUid', 'lastActionText',
+               'turnVersion', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'roomCode', 'hostUid', 'gameType', 'status', 'maxPlayers',
+               'memberUids', 'playerNames', 'botCount', 'botNames',
+               'currentTurnIndex', 'diceValue', 'rolled', 'consecutiveSixes',
+               'ludoPositions', 'snakesPositions', 'winnerUid', 'lastActionText',
+               'turnVersion', 'createdAt', 'updatedAt'
+             ]) &&
+             data.roomCode is string && data.roomCode.size() == 6 && data.roomCode.matches('^[A-Z0-9]{6}$') &&
+             data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.gameType in ['LUDO', 'SNAKES_LADDERS'] &&
+             data.status in ['WAITING', 'PLAYING', 'FINISHED'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= data.maxPlayers &&
+             data.memberUids[0] is string &&
+             data.playerNames is list && data.playerNames.size() == data.memberUids.size() &&
+             data.playerNames[0] is string && data.playerNames[0].size() >= 1 && data.playerNames[0].size() <= 30 &&
+             data.botCount is int && data.botCount >= 0 && data.botCount <= 3 &&
+             data.botNames is list && data.botNames.size() == data.botCount &&
+             (data.botNames.size() == 0 || (data.botNames[0] is string && data.botNames[0].size() <= 30)) &&
+             (data.memberUids.size() + data.botCount) <= data.maxPlayers &&
+             data.currentTurnIndex is int && data.currentTurnIndex >= 0 && data.currentTurnIndex <= 3 &&
+             data.diceValue is int && data.diceValue >= 0 && data.diceValue <= 6 &&
+             data.rolled is bool &&
+             data.consecutiveSixes is int && data.consecutiveSixes >= 0 && data.consecutiveSixes <= 3 &&
+             data.ludoPositions is list && data.ludoPositions.size() == 16 && data.ludoPositions[0] is int &&
+             data.snakesPositions is list && data.snakesPositions.size() == 4 && data.snakesPositions[0] is int &&
+             data.winnerUid is string && data.winnerUid.size() <= 128 &&
+             data.lastActionText is string && data.lastActionText.size() <= 120 &&
+             data.turnVersion is int && data.turnVersion >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderName', 'text', 'memberUids', 'createdAt']) &&
+             data.keys().hasOnly(['senderUid', 'senderName', 'text', 'memberUids', 'createdAt']) &&
+             data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 30 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 240 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+             data.memberUids[0] is string &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidFriendCodeEntry(data) {
+      return data.keys().hasAll(['friendCode', 'userId', 'displayName', 'online', 'updatedAt']) &&
+             data.keys().hasOnly(['friendCode', 'userId', 'displayName', 'online', 'updatedAt']) &&
+             data.friendCode is string && data.friendCode.size() == 6 && data.friendCode.matches('^[A-Z0-9]{6}$') &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.online is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFriendRecord(data) {
+      return data.keys().hasAll(['friendUid', 'displayName', 'friendCode', 'addedAt']) &&
+             data.keys().hasOnly(['friendUid', 'displayName', 'friendCode', 'addedAt']) &&
+             data.friendUid is string && data.friendUid.size() >= 1 && data.friendUid.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.friendCode is string && data.friendCode.size() == 6 && data.friendCode.matches('^[A-Z0-9]{6}$') &&
+             data.addedAt is timestamp && data.addedAt <= request.time;
+    }
+
+    function isValidRoomInvite(data) {
+      return data.keys().hasAll(['fromUid', 'fromName', 'toUid', 'roomCode', 'gameType', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['fromUid', 'fromName', 'toUid', 'roomCode', 'gameType', 'status', 'createdAt', 'updatedAt']) &&
+             data.fromUid is string && data.fromUid.size() >= 1 && data.fromUid.size() <= 128 &&
+             data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 40 &&
+             data.toUid is string && data.toUid.size() >= 1 && data.toUid.size() <= 128 &&
+             data.roomCode is string && data.roomCode.size() == 6 && data.roomCode.matches('^[A-Z0-9]{6}$') &&
+             data.gameType in ['LUDO', 'SNAKES_LADDERS'] &&
+             data.status in ['PENDING', 'ACCEPTED', 'DECLINED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'darkMode', 'soundEnabled', 'hapticsEnabled',
+                         'ludoWins', 'ludoPlayed', 'snakesWins', 'snakesPlayed', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /friends/{friendUid} {
+        allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(friendUid) &&
+                         request.auth.uid == userId &&
+                         incoming().friendUid == friendUid &&
+                         friendUid != request.auth.uid &&
+                         isValidFriendRecord(incoming());
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(friendUid) && request.auth.uid == userId;
+      }
+    }
+
+    match /friendCodes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if isSignedIn() && (resource.data.online == true || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(code) &&
+                       isValidFriendCodeEntry(incoming()) &&
+                       incoming().friendCode == code &&
+                       incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() &&
+                       isValidId(code) &&
+                       isValidFriendCodeEntry(incoming()) &&
+                       incoming().friendCode == existing().friendCode &&
+                       incoming().userId == existing().userId &&
+                       existing().userId == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(code) && existing().userId == request.auth.uid;
+    }
+
+    match /roomInvites/{inviteId} {
+      allow get: if isSignedIn() && isValidId(inviteId) &&
+                    (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(inviteId) &&
+                       isValidRoomInvite(incoming()) &&
+                       incoming().fromUid == request.auth.uid &&
+                       incoming().toUid != request.auth.uid &&
+                       incoming().status == 'PENDING';
+      allow update: if isSignedIn() &&
+                       isValidId(inviteId) &&
+                       isValidRoomInvite(incoming()) &&
+                       existing().toUid == request.auth.uid &&
+                       existing().status == 'PENDING' &&
+                       incoming().status in ['ACCEPTED', 'DECLINED'] &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(inviteId) &&
+                       (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+    }
+
+    match /rooms/{roomId} {
+      // Specific room invite lookup by code (no PII: only display names & game state)
+      allow get: if isSignedIn() && isValidId(roomId);
+      // List strictly scoped to rooms the user has joined
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidRoom(incoming()) &&
+                       incoming().roomCode == roomId &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().status == 'WAITING' &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid &&
+                       incoming().botCount == 0 &&
+                       incoming().winnerUid == '' &&
+                       incoming().turnVersion == 0;
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidRoom(incoming()) &&
+                       existing().status != 'FINISHED' &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().gameType == existing().gameType &&
+                       incoming().maxPlayers == existing().maxPlayers &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Host adds or removes bots in waiting lobby
+                         (existing().status == 'WAITING' &&
+                          request.auth.uid == existing().hostUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['botCount', 'botNames', 'lastActionText', 'updatedAt'])) ||
+                         // Action 2: Player joins an open waiting room
+                         (existing().status == 'WAITING' &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          (existing().memberUids.size() + existing().botCount) < existing().maxPlayers &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().memberUids.hasAll(existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'playerNames', 'lastActionText', 'updatedAt'])) ||
+                         // Action 3: Non-host player leaves a waiting room
+                         (existing().status == 'WAITING' &&
+                          request.auth.uid in existing().memberUids &&
+                          request.auth.uid != existing().hostUid &&
+                          !(request.auth.uid in incoming().memberUids) &&
+                          incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+                          existing().memberUids.hasAll(incoming().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'playerNames', 'lastActionText', 'updatedAt'])) ||
+                         // Action 4: Host starts game when total seats (humans + bots) >= 2
+                         (existing().status == 'WAITING' &&
+                          incoming().status == 'PLAYING' &&
+                          request.auth.uid == existing().hostUid &&
+                          (existing().memberUids.size() + existing().botCount) >= 2 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastActionText', 'updatedAt'])) ||
+                         // Action 5: Joined member executes a turn / move (or host executes bot turn) during active play
+                         (existing().status == 'PLAYING' &&
+                          request.auth.uid in existing().memberUids &&
+                          incoming().status in ['PLAYING', 'FINISHED'] &&
+                          incoming().memberUids == existing().memberUids &&
+                          incoming().botCount == existing().botCount &&
+                          incoming().turnVersion == existing().turnVersion + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'currentTurnIndex', 'diceValue', 'rolled', 'consecutiveSixes',
+                            'ludoPositions', 'snakesPositions', 'status', 'winnerUid',
+                            'lastActionText', 'turnVersion', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       existing().hostUid == request.auth.uid &&
+                       (existing().status in ['WAITING', 'FINISHED'] ||
+                        (existing().status == 'PLAYING' && existing().memberUids.size() == 1));
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && (request.auth.uid in resource.data.memberUids);
+        allow list: if isSignedIn() && isValidId(roomId) && (request.auth.uid in resource.data.memberUids);
+        allow create: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(messageId) &&
+                         isValidMessage(incoming()) &&
+                         incoming().senderUid == request.auth.uid &&
+                         request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids &&
+                         incoming().memberUids == get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
